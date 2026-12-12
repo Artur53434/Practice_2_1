@@ -1,0 +1,18 @@
+<Project>
+
+  <!--
+    Общие настройки для всех проектов решения.
+    Целевая платформа — .NET 10, включены nullable-ссылочные типы,
+    неявные using, генерация XML-документации и режим «предупреждения как ошибки».
+  -->
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+</Project>

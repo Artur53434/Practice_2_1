@@ -1,0 +1,314 @@
+{
+  "info": {
+    "_postman_id": "a3f4b9e2-6c1d-4b8e-9e0f-2d7a5c1b8f30",
+    "name": "Task 8 — CBR + Dummy REST API",
+    "description": "Запросы к ЦБ РФ (курсы валют на дату) и dummy.restapiexample.com (создание и список сотрудников).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "CBR — курсы валют",
+      "item": [
+        {
+          "name": "GET курсы на дату",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Статус 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Ответ является XML ЦБ РФ\", function () {",
+                  "    pm.expect(pm.response.text()).to.include(\"<ValCurs\");",
+                  "    pm.expect(pm.response.text()).to.include(\"<CharCode>USD</CharCode>\");",
+                  "});",
+                  "",
+                  "pm.test(\"Дата курсов совпадает с запрошенной\", function () {",
+                  "    const match = pm.response.text().match(/Date=\\\"([0-9.]+)\\\"/);",
+                  "    pm.expect(match[1]).to.eql(pm.collectionVariables.get(\"cbrDate\").replaceAll(\"/\", \".\"));",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "https://www.cbr.ru/scripts/XML_daily.asp?date_req={{cbrDate}}",
+              "protocol": "https",
+              "host": ["www", "cbr", "ru"],
+              "path": ["scripts", "XML_daily.asp"],
+              "query": [
+                {
+                  "key": "date_req",
+                  "value": "{{cbrDate}}"
+                }
+              ]
+            },
+            "description": "GET-запрос курсов валют ЦБ РФ на дату в формате dd/MM/yyyy."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Employees — dummy.restapiexample.com",
+      "item": [
+        {
+          "name": "GET список сотрудников",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Статус 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test(\"API вернул успешный статус\", function () {",
+                  "    pm.expect(json.status).to.eql(\"success\");",
+                  "});",
+                  "",
+                  "pm.test(\"Данные являются массивом\", function () {",
+                  "    pm.expect(json.data).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "pm.test(\"В списке есть сотрудники\", function () {",
+                  "    pm.expect(json.data.length).to.be.above(0);",
+                  "    pm.collectionVariables.set(\"employeeId\", json.data[0].id);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "User-Agent",
+                "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) ApiIntegrationApp/1.0"
+              }
+            ],
+            "url": {
+              "raw": "https://dummy.restapiexample.com/api/v1/employees",
+              "protocol": "https",
+              "host": ["dummy", "restapiexample", "com"],
+              "path": ["api", "v1", "employees"]
+            },
+            "description": "GET-запрос списка сотрудников."
+          },
+          "response": []
+        },
+        {
+          "name": "POST создать сотрудника",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Статус 200 или 201\", function () {",
+                  "    pm.expect([200, 201]).to.include(pm.response.code);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "",
+                  "pm.test(\"API вернул успешный статус\", function () {",
+                  "    pm.expect(json.status).to.eql(\"success\");",
+                  "});",
+                  "",
+                  "pm.test(\"Сотрудник создан и имеет идентификатор\", function () {",
+                  "    pm.expect(json.data.id).to.be.a(\"number\");",
+                  "    pm.collectionVariables.set(\"employeeId\", json.data.id);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "User-Agent",
+                "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) ApiIntegrationApp/1.0"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{employeeName}}\",\n  \"salary\": \"50000\",\n  \"age\": \"30\"\n}"
+            },
+            "url": {
+              "raw": "https://dummy.restapiexample.com/api/v1/create",
+              "protocol": "https",
+              "host": ["dummy", "restapiexample", "com"],
+              "path": ["api", "v1", "create"]
+            },
+            "description": "POST-запрос создания сотрудника."
+          },
+          "response": []
+        },
+        {
+          "name": "GET сотрудник по Id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Статус 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"API вернул успешный статус\", function () {",
+                  "    pm.expect(pm.response.json().status).to.eql(\"success\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "User-Agent",
+                "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) ApiIntegrationApp/1.0"
+              }
+            ],
+            "url": {
+              "raw": "https://dummy.restapiexample.com/api/v1/employee/{{employeeId}}",
+              "protocol": "https",
+              "host": ["dummy", "restapiexample", "com"],
+              "path": ["api", "v1", "employee", "{{employeeId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PUT обновить сотрудника",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Статус 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"API вернул успешный статус\", function () {",
+                  "    pm.expect(pm.response.json().status).to.eql(\"success\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "User-Agent",
+                "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) ApiIntegrationApp/1.0"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{employeeName}} updated\",\n  \"salary\": \"55000\",\n  \"age\": \"31\"\n}"
+            },
+            "url": {
+              "raw": "https://dummy.restapiexample.com/api/v1/update/{{employeeId}}",
+              "protocol": "https",
+              "host": ["dummy", "restapiexample", "com"],
+              "path": ["api", "v1", "update", "{{employeeId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE удалить сотрудника",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Статус 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"API вернул успешный статус\", function () {",
+                  "    pm.expect(pm.response.json().status).to.eql(\"success\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "User-Agent",
+                "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) ApiIntegrationApp/1.0"
+              }
+            ],
+            "url": {
+              "raw": "https://dummy.restapiexample.com/api/v1/delete/{{employeeId}}",
+              "protocol": "https",
+              "host": ["dummy", "restapiexample", "com"],
+              "path": ["api", "v1", "delete", "{{employeeId}}"]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "cbrDate",
+      "value": "14/01/2025"
+    },
+    {
+      "key": "employeeName",
+      "value": "Test User"
+    },
+    {
+      "key": "employeeId",
+      "value": "1"
+    }
+  ]
+}
